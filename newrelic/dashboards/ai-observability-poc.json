@@ -1,0 +1,1623 @@
+{
+  "name": "AI Observability POC",
+  "description": "New Relic evaluation across RAG, multi-agent, traditional ML and agentic SDLC use cases",
+  "permissions": "PUBLIC_READ_WRITE",
+  "pages": [
+    {
+      "name": "Overview",
+      "description": null,
+      "widgets": [
+        {
+          "title": "",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 12,
+            "height": 2
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.markdown"
+          },
+          "rawConfiguration": {
+            "text": "# AI Observability POC: overview\nFour demo services report to this account: **RAG helpdesk**, **multi-agent demand forecasting**, **churn ML model** and **SDLC / Copilot events**. Use the time picker (top right) to zoom in on a chaos scenario."
+          }
+        },
+        {
+          "title": "LLM calls",
+          "layout": {
+            "column": 1,
+            "row": 3,
+            "width": 3,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM LlmChatCompletionSummary SELECT count(*) AS 'LLM calls'"
+              }
+            ]
+          }
+        },
+        {
+          "title": "LLM tokens",
+          "layout": {
+            "column": 4,
+            "row": 3,
+            "width": 3,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM LlmChatCompletionSummary SELECT sum(`response.usage.total_tokens`) AS 'Tokens'"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Estimated LLM cost (USD)",
+          "layout": {
+            "column": 7,
+            "row": 3,
+            "width": 3,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM RagRequest, ForecastRun SELECT sum(cost_usd) AS 'USD'"
+              }
+            ]
+          }
+        },
+        {
+          "title": "LLM error rate",
+          "layout": {
+            "column": 10,
+            "row": 3,
+            "width": 3,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM LlmChatCompletionSummary SELECT percentage(count(*), WHERE error IS true) AS 'Errors %'"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "WARNING",
+                "value": 2
+              },
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 10
+              }
+            ]
+          }
+        },
+        {
+          "title": "Throughput by service (rpm)",
+          "layout": {
+            "column": 1,
+            "row": 6,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM Transaction SELECT rate(count(*), 1 minute) WHERE appName LIKE 'ai-poc-%' FACET appName TIMESERIES"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "p95 response time by service (s)",
+          "layout": {
+            "column": 7,
+            "row": 6,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM Transaction SELECT percentile(duration, 95) WHERE appName LIKE 'ai-poc-%' FACET appName TIMESERIES"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "Error rate by service (%)",
+          "layout": {
+            "column": 1,
+            "row": 9,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM Transaction SELECT percentage(count(*), WHERE error IS true) WHERE appName LIKE 'ai-poc-%' FACET appName TIMESERIES"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "LLM calls by use case",
+          "layout": {
+            "column": 7,
+            "row": 9,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.area"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM LlmChatCompletionSummary SELECT count(*) FACET `llm.use_case` TIMESERIES"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "Recent errors",
+          "layout": {
+            "column": 1,
+            "row": 12,
+            "width": 12,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.table"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM TransactionError SELECT appName, `error.class`, `error.message`, transactionName WHERE appName LIKE 'ai-poc-%' LIMIT 25"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "RAG assistant",
+      "description": null,
+      "widgets": [
+        {
+          "title": "",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 12,
+            "height": 2
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.markdown"
+          },
+          "rawConfiguration": {
+            "text": "# Use case 1: RAG helpdesk assistant\nRetrieval (TF-IDF over internal docs) + LLM answer. LLM data comes from New Relic **AI monitoring** (auto-instrumented `openai` SDK); latency split, retrieval quality and cost come from the custom `RagRequest` event; thumbs up/down from `LlmFeedbackMessage`."
+          }
+        },
+        {
+          "title": "Questions answered",
+          "layout": {
+            "column": 1,
+            "row": 3,
+            "width": 3,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM RagRequest SELECT count(*) AS 'Requests', percentage(count(*), WHERE status = 'ok') AS 'Success %'"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Avg tokens per answer",
+          "layout": {
+            "column": 4,
+            "row": 3,
+            "width": 2,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM RagRequest SELECT average(total_tokens) AS 'Tokens'"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "WARNING",
+                "value": 800
+              },
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 1200
+              }
+            ]
+          }
+        },
+        {
+          "title": "Cost (USD)",
+          "layout": {
+            "column": 6,
+            "row": 3,
+            "width": 3,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM RagRequest SELECT sum(cost_usd) AS 'Total', average(cost_usd) AS 'Per answer'"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Weak retrieval (hallucination risk)",
+          "layout": {
+            "column": 9,
+            "row": 3,
+            "width": 2,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM RagRequest SELECT percentage(count(*), WHERE low_context IS true) AS 'Low-context %'"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Negative feedback",
+          "layout": {
+            "column": 11,
+            "row": 3,
+            "width": 2,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM LlmFeedbackMessage SELECT percentage(count(*), WHERE rating = 'negative') AS 'Thumbs down %'"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "WARNING",
+                "value": 25
+              },
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 40
+              }
+            ]
+          }
+        },
+        {
+          "title": "LLM latency (ms): avg and p95",
+          "layout": {
+            "column": 1,
+            "row": 6,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM LlmChatCompletionSummary SELECT average(duration) AS 'avg', percentile(duration, 95) AS 'p95' WHERE `llm.use_case` = 'rag' TIMESERIES"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "Where the time goes (ms)",
+          "layout": {
+            "column": 7,
+            "row": 6,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.area"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM RagRequest SELECT average(retrieval_ms) AS 'Retrieval', average(llm_ms) AS 'LLM' TIMESERIES"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "Tokens per answer",
+          "layout": {
+            "column": 1,
+            "row": 9,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM RagRequest SELECT average(prompt_tokens) AS 'Prompt', average(completion_tokens) AS 'Completion' TIMESERIES"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "Cost per interval (USD)",
+          "layout": {
+            "column": 7,
+            "row": 9,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM RagRequest SELECT sum(cost_usd) AS 'USD' TIMESERIES"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "LLM errors",
+          "layout": {
+            "column": 1,
+            "row": 12,
+            "width": 4,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM LlmChatCompletionSummary SELECT count(*) AS 'errors' WHERE error IS true AND `llm.use_case` = 'rag' TIMESERIES"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "Feedback",
+          "layout": {
+            "column": 5,
+            "row": 12,
+            "width": 4,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.pie"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM LlmFeedbackMessage SELECT count(*) FACET rating"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Documents used as sources",
+          "layout": {
+            "column": 9,
+            "row": 12,
+            "width": 4,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.bar"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM RagRequest SELECT count(*) FACET sources LIMIT 10"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Requests by chaos mode (demo marker)",
+          "layout": {
+            "column": 1,
+            "row": 15,
+            "width": 4,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.area"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM RagRequest SELECT count(*) FACET chaos_mode TIMESERIES"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "Weak-retrieval answers",
+          "layout": {
+            "column": 5,
+            "row": 15,
+            "width": 8,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.table"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM RagRequest SELECT trace_id, top_score, sources, total_tokens, llm_ms WHERE low_context IS true LIMIT 20"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Latest thumbs-down",
+          "layout": {
+            "column": 1,
+            "row": 18,
+            "width": 12,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.table"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM LlmFeedbackMessage SELECT trace_id, rating, message, category WHERE rating = 'negative' LIMIT 20"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Multi-agent forecast",
+      "description": null,
+      "widgets": [
+        {
+          "title": "",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 12,
+            "height": 2
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.markdown"
+          },
+          "rawConfiguration": {
+            "text": "# Use case 3: multi-agent demand forecasting\n`planner` (LLM) \u2192 `data` (tool) \u2192 `forecaster` (Holt-Winters) \u2192 `reviewer` (LLM). Each run is one distributed trace with an `Agent/<name>` segment per agent. Open **APM \u2192 ai-poc-forecast-agents \u2192 Distributed tracing** to see the hand-offs."
+          }
+        },
+        {
+          "title": "Forecast runs",
+          "layout": {
+            "column": 1,
+            "row": 3,
+            "width": 3,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM ForecastRun SELECT count(*) AS 'Runs', percentage(count(*), WHERE degraded IS true) AS 'Degraded %'"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Reviewer approval",
+          "layout": {
+            "column": 4,
+            "row": 3,
+            "width": 3,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM ForecastRun SELECT percentage(count(*), WHERE approved IS true) AS 'Approved %'"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Forecast quality",
+          "layout": {
+            "column": 7,
+            "row": 3,
+            "width": 3,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM ForecastRun SELECT average(backtest_wape_pct) AS 'Backtest WAPE %', average(anomalies) AS 'Anomalies / run'"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Cost per run (USD)",
+          "layout": {
+            "column": 10,
+            "row": 3,
+            "width": 3,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM ForecastRun SELECT average(cost_usd) AS 'USD / run', average(total_tokens) AS 'Tokens / run'"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Avg duration by agent (ms)",
+          "layout": {
+            "column": 1,
+            "row": 6,
+            "width": 4,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.bar"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM AgentStep SELECT average(duration_ms) FACET agent"
+              }
+            ]
+          }
+        },
+        {
+          "title": "p95 duration by agent (ms)",
+          "layout": {
+            "column": 5,
+            "row": 6,
+            "width": 8,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM AgentStep SELECT percentile(duration_ms, 95) FACET agent TIMESERIES"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "Tokens by agent",
+          "layout": {
+            "column": 1,
+            "row": 9,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.area"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM AgentStep SELECT sum(tokens) WHERE agent_kind = 'llm' FACET agent TIMESERIES"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "Agent failures and fallbacks",
+          "layout": {
+            "column": 7,
+            "row": 9,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM AgentStep SELECT count(*) WHERE status != 'ok' FACET agent, status TIMESERIES"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "Anomalies vs forecast error",
+          "layout": {
+            "column": 1,
+            "row": 12,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM ForecastRun SELECT average(anomalies) AS 'Anomalies', average(backtest_wape_pct) AS 'WAPE %' TIMESERIES"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "Stats model vs LLM reviewer",
+          "layout": {
+            "column": 7,
+            "row": 12,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM ForecastRun SELECT percentage(count(*), WHERE approved IS false) AS 'Rejected by reviewer %', average(stat_vs_final_gap_pct) AS 'LLM adjustment %' TIMESERIES"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "LLM latency by agent (AI monitoring, ms)",
+          "layout": {
+            "column": 1,
+            "row": 15,
+            "width": 4,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.bar"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM LlmChatCompletionSummary SELECT average(duration) WHERE `llm.use_case` = 'demand_forecast' FACET `llm.agent`"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Recent runs",
+          "layout": {
+            "column": 5,
+            "row": 15,
+            "width": 8,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.table"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM ForecastRun SELECT sku, method, anomalies, backtest_wape_pct, approved, llm_adjustment_pct, total_tokens, degraded, run_id LIMIT 20"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Traditional ML",
+      "description": null,
+      "widgets": [
+        {
+          "title": "",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 12,
+            "height": 2
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.markdown"
+          },
+          "rawConfiguration": {
+            "text": "# Use case 4: traditional ML (churn classifier)\nServing health comes from APM; inputs/outputs from `MLPrediction`; data drift (PSI per feature, live vs training) from `MLDriftCheck`; live accuracy from delayed ground truth in `MLPerformance`. PSI above 0.1 = moderate drift, above 0.25 = high drift."
+          }
+        },
+        {
+          "title": "Predictions / min",
+          "layout": {
+            "column": 1,
+            "row": 3,
+            "width": 2,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM MLPrediction SELECT rate(count(*), 1 minute) AS 'per min'"
+              }
+            ]
+          }
+        },
+        {
+          "title": "p95 inference (ms)",
+          "layout": {
+            "column": 3,
+            "row": 3,
+            "width": 2,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM MLPrediction SELECT percentile(inference_ms, 95) AS 'p95 ms'"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Live accuracy",
+          "layout": {
+            "column": 5,
+            "row": 3,
+            "width": 3,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM MLPerformance SELECT latest(accuracy) * 100 AS 'Accuracy %', latest(recall) * 100 AS 'Recall %'"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 75
+              }
+            ]
+          }
+        },
+        {
+          "title": "Worst feature drift (PSI)",
+          "layout": {
+            "column": 8,
+            "row": 3,
+            "width": 2,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM MLDriftCheck SELECT max(psi) AS 'max PSI'"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "WARNING",
+                "value": 0.1
+              },
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 0.25
+              }
+            ]
+          }
+        },
+        {
+          "title": "Predicted churn",
+          "layout": {
+            "column": 10,
+            "row": 3,
+            "width": 3,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM MLPrediction SELECT percentage(count(*), WHERE prediction = 'churn') AS 'Churn %'"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Drift by feature (PSI)",
+          "layout": {
+            "column": 1,
+            "row": 6,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM MLDriftCheck SELECT max(psi) FACET feature TIMESERIES"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "Live model performance",
+          "layout": {
+            "column": 7,
+            "row": 6,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM MLPerformance SELECT average(accuracy) AS 'Accuracy', average(precision) AS 'Precision', average(recall) AS 'Recall' TIMESERIES"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "Predicted vs actual churn rate",
+          "layout": {
+            "column": 1,
+            "row": 9,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM MLPerformance SELECT average(predicted_churn_rate) AS 'Predicted', average(actual_churn_rate) AS 'Actual' TIMESERIES"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "Churn probability distribution",
+          "layout": {
+            "column": 7,
+            "row": 9,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.histogram"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM MLPrediction SELECT histogram(churn_probability, 1, 10)"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Input feature averages",
+          "layout": {
+            "column": 1,
+            "row": 12,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM MLPrediction SELECT average(`feature.monthly_charges`) AS 'Monthly charges', average(`feature.tenure_months`) AS 'Tenure (months)', average(`feature.usage_hours`) AS 'Usage hours' TIMESERIES"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "Serving latency and errors (APM)",
+          "layout": {
+            "column": 7,
+            "row": 12,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM Transaction SELECT percentile(duration * 1000, 95) AS 'p95 ms', percentage(count(*), WHERE error IS true) AS 'Error %' WHERE appName = 'ai-poc-ml-churn-model' AND name LIKE '%predict%' TIMESERIES"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "Latest drift check per feature",
+          "layout": {
+            "column": 1,
+            "row": 15,
+            "width": 12,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.table"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM MLDriftCheck SELECT latest(psi), latest(drift_level), latest(live_mean), latest(train_mean) FACET feature"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SDLC + Copilot",
+      "description": null,
+      "widgets": [
+        {
+          "title": "",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 12,
+            "height": 2
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.markdown"
+          },
+          "rawConfiguration": {
+            "text": "# Use case 2: agentic SDLC with GitHub Copilot\nNew Relic cannot instrument Copilot itself, so GitHub activity is sent as custom events (`GitHubPullRequest`, `GitHubWorkflowRun`, `Deployment`, `CopilotUsage`). **In this POC the events are synthetic** (`data_source = 'synthetic'`); the Copilot speed-up shown is a demo assumption, not a measurement."
+          }
+        },
+        {
+          "title": "PRs merged",
+          "layout": {
+            "column": 1,
+            "row": 3,
+            "width": 2,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM GitHubPullRequest SELECT filter(count(*), WHERE merged IS true) AS 'Merged PRs'"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Median PR cycle time (h)",
+          "layout": {
+            "column": 3,
+            "row": 3,
+            "width": 3,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM GitHubPullRequest SELECT percentile(cycle_time_hours, 50) AS 'hours'"
+              }
+            ]
+          }
+        },
+        {
+          "title": "CI failure rate",
+          "layout": {
+            "column": 6,
+            "row": 3,
+            "width": 2,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM GitHubWorkflowRun SELECT percentage(count(*), WHERE conclusion = 'failure') AS 'Failed %'"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "WARNING",
+                "value": 15
+              },
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 25
+              }
+            ]
+          }
+        },
+        {
+          "title": "Copilot acceptance rate",
+          "layout": {
+            "column": 8,
+            "row": 3,
+            "width": 2,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM CopilotUsage SELECT sum(suggestions_accepted) / sum(suggestions_shown) * 100 AS 'Accepted %'"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Copilot-assisted PRs",
+          "layout": {
+            "column": 10,
+            "row": 3,
+            "width": 3,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM GitHubPullRequest SELECT percentage(count(*), WHERE copilot_assisted IS true) AS 'Share %'"
+              }
+            ]
+          }
+        },
+        {
+          "title": "PR cycle time: Copilot vs not (h)",
+          "layout": {
+            "column": 1,
+            "row": 6,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.bar"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM GitHubPullRequest SELECT average(cycle_time_hours) AS 'avg', percentile(cycle_time_hours, 90) AS 'p90' FACET copilot_assisted"
+              }
+            ]
+          }
+        },
+        {
+          "title": "CI failure rate over time (%)",
+          "layout": {
+            "column": 7,
+            "row": 6,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM GitHubWorkflowRun SELECT percentage(count(*), WHERE conclusion = 'failure') AS 'Failed %' TIMESERIES"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "CI failures by reason",
+          "layout": {
+            "column": 1,
+            "row": 9,
+            "width": 4,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.bar"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM GitHubWorkflowRun SELECT count(*) WHERE conclusion = 'failure' FACET failure_reason"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Copilot acceptance over time (%)",
+          "layout": {
+            "column": 5,
+            "row": 9,
+            "width": 4,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM CopilotUsage SELECT sum(suggestions_accepted) / sum(suggestions_shown) * 100 AS 'Accepted %' TIMESERIES"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "Acceptance by language (%)",
+          "layout": {
+            "column": 9,
+            "row": 9,
+            "width": 4,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.bar"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM CopilotUsage SELECT sum(suggestions_accepted) / sum(suggestions_shown) * 100 FACET language"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Deployment lead time (h): Copilot vs not",
+          "layout": {
+            "column": 1,
+            "row": 12,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM Deployment SELECT average(lead_time_hours) FACET copilot_assisted TIMESERIES"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "Copilot usage by team",
+          "layout": {
+            "column": 7,
+            "row": 12,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.table"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  0
+                ],
+                "query": "FROM CopilotUsage SELECT sum(suggestions_shown) AS 'Shown', sum(suggestions_accepted) AS 'Accepted', sum(lines_accepted) AS 'Lines accepted', sum(chat_turns) AS 'Chat turns' FACET team"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variables": []
+}

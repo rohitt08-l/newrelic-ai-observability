@@ -1,0 +1,162 @@
+{
+  "policy_name": "AI Observability POC",
+  "incident_preference": "PER_CONDITION",
+  "conditions": [
+    {
+      "name": "RAG: LLM p95 latency above 3 s",
+      "description": "Users wait too long for helpdesk answers.",
+      "nrql": "FROM LlmChatCompletionSummary SELECT percentile(duration, 95) WHERE `llm.use_case` = 'rag'",
+      "operator": "ABOVE",
+      "threshold": 3000,
+      "threshold_duration_seconds": 180,
+      "threshold_occurrences": "ALL",
+      "priority": "CRITICAL",
+      "aggregation_window_seconds": 60,
+      "fires_in_scenario": "slow_llm"
+    },
+    {
+      "name": "LLM error rate above 10%",
+      "description": "LLM provider or model errors (bad model name, quota, outage).",
+      "nrql": "FROM LlmChatCompletionSummary SELECT percentage(count(*), WHERE error IS true)",
+      "operator": "ABOVE",
+      "threshold": 10,
+      "threshold_duration_seconds": 120,
+      "threshold_occurrences": "ALL",
+      "priority": "CRITICAL",
+      "aggregation_window_seconds": 60,
+      "fires_in_scenario": "llm_errors"
+    },
+    {
+      "name": "RAG: tokens per answer above 1,200",
+      "description": "Prompt size jumped: likely a retrieval or prompt-building bug. Drives cost.",
+      "nrql": "FROM RagRequest SELECT average(total_tokens)",
+      "operator": "ABOVE",
+      "threshold": 1200,
+      "threshold_duration_seconds": 120,
+      "threshold_occurrences": "ALL",
+      "priority": "CRITICAL",
+      "aggregation_window_seconds": 60,
+      "fires_in_scenario": "token_spike"
+    },
+    {
+      "name": "LLM token burn above 20k per minute",
+      "description": "Spend guardrail across all LLM use cases.",
+      "nrql": "FROM LlmChatCompletionSummary SELECT sum(`response.usage.total_tokens`)",
+      "operator": "ABOVE",
+      "threshold": 20000,
+      "threshold_duration_seconds": 120,
+      "threshold_occurrences": "ALL",
+      "priority": "CRITICAL",
+      "aggregation_window_seconds": 60,
+      "fires_in_scenario": "token_spike"
+    },
+    {
+      "name": "RAG: thumbs-down rate above 40%",
+      "description": "Answer quality problem reported by users.",
+      "nrql": "FROM LlmFeedbackMessage SELECT percentage(count(*), WHERE rating = 'negative')",
+      "operator": "ABOVE",
+      "threshold": 40,
+      "threshold_duration_seconds": 300,
+      "threshold_occurrences": "ALL",
+      "priority": "CRITICAL",
+      "aggregation_window_seconds": 60,
+      "fires_in_scenario": "slow_llm / llm_errors"
+    },
+    {
+      "name": "Agents: failure/fallback rate above 20%",
+      "description": "Planner or reviewer agent failing and the workflow running degraded.",
+      "nrql": "FROM AgentStep SELECT percentage(count(*), WHERE status != 'ok')",
+      "operator": "ABOVE",
+      "threshold": 20,
+      "threshold_duration_seconds": 120,
+      "threshold_occurrences": "ALL",
+      "priority": "CRITICAL",
+      "aggregation_window_seconds": 60,
+      "fires_in_scenario": "llm_errors"
+    },
+    {
+      "name": "Forecast: anomalies per run above 2",
+      "description": "Demand history has unusual spikes or stock-outs; forecasts need a human look.",
+      "nrql": "FROM ForecastRun SELECT average(anomalies)",
+      "operator": "ABOVE",
+      "threshold": 2,
+      "threshold_duration_seconds": 120,
+      "threshold_occurrences": "AT_LEAST_ONCE",
+      "priority": "CRITICAL",
+      "aggregation_window_seconds": 60,
+      "fires_in_scenario": "demand_shock"
+    },
+    {
+      "name": "ML: feature drift PSI above 0.25",
+      "description": "Live inputs no longer look like training data.",
+      "nrql": "FROM MLDriftCheck SELECT max(psi)",
+      "operator": "ABOVE",
+      "threshold": 0.25,
+      "threshold_duration_seconds": 120,
+      "threshold_occurrences": "AT_LEAST_ONCE",
+      "priority": "CRITICAL",
+      "aggregation_window_seconds": 60,
+      "fires_in_scenario": "data_drift"
+    },
+    {
+      "name": "ML: live accuracy below 75%",
+      "description": "Model is wrong more often on recent labelled outcomes. Consider retraining.",
+      "nrql": "FROM MLPerformance SELECT latest(accuracy)",
+      "operator": "BELOW",
+      "threshold": 0.75,
+      "threshold_duration_seconds": 120,
+      "threshold_occurrences": "AT_LEAST_ONCE",
+      "priority": "CRITICAL",
+      "aggregation_window_seconds": 60,
+      "fires_in_scenario": "data_drift"
+    },
+    {
+      "name": "ML: p95 prediction latency above 500 ms",
+      "description": "Model serving is slow (duration is in seconds).",
+      "nrql": "FROM Transaction SELECT percentile(duration, 95) WHERE appName = 'ai-poc-ml-churn-model' AND name LIKE '%predict%'",
+      "operator": "ABOVE",
+      "threshold": 0.5,
+      "threshold_duration_seconds": 120,
+      "threshold_occurrences": "ALL",
+      "priority": "CRITICAL",
+      "aggregation_window_seconds": 60,
+      "fires_in_scenario": "slow_model"
+    },
+    {
+      "name": "ML: prediction error rate above 5%",
+      "description": "Prediction requests failing.",
+      "nrql": "FROM Transaction SELECT percentage(count(*), WHERE error IS true) WHERE appName = 'ai-poc-ml-churn-model'",
+      "operator": "ABOVE",
+      "threshold": 5,
+      "threshold_duration_seconds": 120,
+      "threshold_occurrences": "ALL",
+      "priority": "CRITICAL",
+      "aggregation_window_seconds": 60,
+      "fires_in_scenario": "model_errors"
+    },
+    {
+      "name": "SDLC: CI failure rate above 25%",
+      "description": "CI pipelines failing more than usual.",
+      "nrql": "FROM GitHubWorkflowRun SELECT percentage(count(*), WHERE conclusion = 'failure')",
+      "operator": "ABOVE",
+      "threshold": 25,
+      "threshold_duration_seconds": 180,
+      "threshold_occurrences": "ALL",
+      "priority": "CRITICAL",
+      "aggregation_window_seconds": 60,
+      "fires_in_scenario": "ci_failures"
+    },
+    {
+      "name": "SDLC: Copilot suggestions stopped",
+      "description": "No Copilot suggestions across the org: licence, network or service problem.",
+      "nrql": "FROM CopilotUsage SELECT sum(suggestions_shown)",
+      "operator": "BELOW",
+      "threshold": 1,
+      "threshold_duration_seconds": 120,
+      "threshold_occurrences": "ALL",
+      "priority": "CRITICAL",
+      "aggregation_window_seconds": 60,
+      "fires_in_scenario": "copilot_outage"
+    }
+  ]
+}

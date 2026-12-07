@@ -1,0 +1,91 @@
+# New Relic AI observability POC
+#   docker compose up --build -d
+#   docker compose exec loadgen python loadgen/chaos.py list
+
+x-newrelic-env: &newrelic-env
+  NEW_RELIC_LICENSE_KEY: ${NEW_RELIC_LICENSE_KEY:-}
+  NEW_RELIC_DISTRIBUTED_TRACING_ENABLED: "true"
+  NEW_RELIC_AI_MONITORING_ENABLED: "true"
+  # Prompts and answers are sent to New Relic. Set to false for real client data.
+  NEW_RELIC_AI_MONITORING_RECORD_CONTENT_ENABLED: ${NR_RECORD_LLM_CONTENT:-true}
+  NEW_RELIC_APPLICATION_LOGGING_FORWARDING_ENABLED: "true"
+  NEW_RELIC_CUSTOM_INSIGHTS_EVENTS_MAX_SAMPLES_STORED: "20000"
+  NEW_RELIC_LABELS: "project:ai-observability-poc;env:poc"
+  NEW_RELIC_LOG: stderr
+  NEW_RELIC_LOG_LEVEL: ${NR_LOG_LEVEL:-info}
+
+x-llm-env: &llm-env
+  LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+  GROQ_API_KEY: ${GROQ_API_KEY:-}
+  LLM_MODEL: ${LLM_MODEL:-llama-3.1-8b-instant}
+  LLM_PRICE_INPUT_PER_M: ${LLM_PRICE_INPUT_PER_M:-0.05}
+  LLM_PRICE_OUTPUT_PER_M: ${LLM_PRICE_OUTPUT_PER_M:-0.08}
+  LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT:-}
+  LLM_MIN_MAX_TOKENS: ${LLM_MIN_MAX_TOKENS:-0}
+  LLM_JSON_MODE: ${LLM_JSON_MODE:-true}
+
+x-app: &app
+  build: .
+  restart: unless-stopped
+
+services:
+  mock-llm:
+    <<: *app
+    command: uvicorn services.mock_llm.app:app --host 0.0.0.0 --port 8000
+    ports: ["8010:8000"]
+
+  rag-service:
+    <<: *app
+    command: newrelic-admin run-program uvicorn services.rag_service.app:app --host 0.0.0.0 --port 8000
+    environment:
+      <<: [*newrelic-env, *llm-env]
+      NEW_RELIC_APP_NAME: ai-poc-rag-service
+    ports: ["8001:8000"]
+    depends_on: [mock-llm]
+
+  forecast-service:
+    <<: *app
+    command: newrelic-admin run-program uvicorn services.forecast_service.app:app --host 0.0.0.0 --port 8000
+    environment:
+      <<: [*newrelic-env, *llm-env]
+      NEW_RELIC_APP_NAME: ai-poc-forecast-agents
+    ports: ["8002:8000"]
+    depends_on: [mock-llm]
+
+  ml-service:
+    <<: *app
+    command: newrelic-admin run-program uvicorn services.ml_service.app:app --host 0.0.0.0 --port 8000
+    environment:
+      <<: *newrelic-env
+      NEW_RELIC_APP_NAME: ai-poc-ml-churn-model
+    ports: ["8003:8000"]
+
+  sdlc-emitter:
+    <<: *app
+    command: newrelic-admin run-program uvicorn services.sdlc_emitter.app:app --host 0.0.0.0 --port 8000
+    environment:
+      <<: *newrelic-env
+      NEW_RELIC_APP_NAME: ai-poc-sdlc-copilot
+      SDLC_EMIT_INTERVAL_SECONDS: ${SDLC_EMIT_INTERVAL_SECONDS:-10}
+    ports: ["8004:8000"]
+
+  # One-off: creates the dashboard + alert policy via NerdGraph.
+  #   docker compose run --rm nr-setup all [--email you@company.com]
+  nr-setup:
+    <<: *app
+    restart: "no"
+    profiles: ["setup"]
+    env_file: .env
+    entrypoint: ["python", "newrelic/scripts/record_change.py"]
+    command: ["all"]
+
+  loadgen:
+    <<: *app
+    command: python loadgen/loadgen.py
+    environment:
+      RAG_INTERVAL: ${RAG_INTERVAL:-4}
+      FORECAST_INTERVAL: ${FORECAST_INTERVAL:-10}
+      ML_INTERVAL: ${ML_INTERVAL:-0.5}
+    depends_on: [rag-service, forecast-service, ml-service, sdlc-emitter]
+
+    
